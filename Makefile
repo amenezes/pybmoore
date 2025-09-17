@@ -39,21 +39,35 @@ endif
 ci: lint tests
 ifeq ($(GITHUB_HEAD_REF), false)
 	@echo "> uploading coverage report..."
-	codecov -f coverage.xml -t $$CODECOV_TOKEN
+	uv run python -m codecov -f coverage.xml -t $$CODECOV_TOKEN
 endif
 
 build:
 	@echo "> building package..."
-	python setup.py build_ext -i
-	python setup.py sdist
+	uv build
 	@echo "OK"
+
+build-wheels:
+	@echo "> building wheels for multiple Python versions..."
+	uv pip install cibuildwheel
+	uv run cibuildwheel
+	@echo "✓ Wheels built successfully"
+
+build-wheel-test:
+	@echo "> testing wheel build for Python 3.13..."
+	uv pip install cibuildwheel
+	uv run cibuildwheel --only cp313-manylinux_x86_64
+	@echo "✓ Test wheel built successfully"
 
 clean:
 	@echo "> cleaning up the environment"
+	@rm -rf wheelhouse/ | true
+	@rm -rf build/ | true
+	@rm -rf dist/ | true
+	@rm -rf *.egg-info/ | true
 	@rm pybmoore/_bm.c | true
 	@rm pybmoore/*.so | true
 	@rm pybmoore/*.html | true
-	@rm dist/*.tar.gz | true
 ifeq ($(FORCE), true)
 	@rm pybmoore/_bm.c | true
 endif
@@ -62,14 +76,16 @@ endif
 about:
 	@echo "> pybmoore [$(APP_VERSION)]"
 	@echo ""
-	@echo "make lint   - Runs: [isort > black > flake8 > mypy]"
-	@echo "make tests  - Runs: [tests]"
-	@echo "make ci     - Runs: [lint > tests]"
-	@echo "make clean  - Clean the environment for a new build [flag available, default FORCE=false]."
-	@echo "make build  - Build package [flag available, default USE_CYTHON=false]."
+	@echo "make lint         - Runs: [isort > black > flake8 > mypy]"
+	@echo "make tests        - Runs: [tests]"
+	@echo "make ci           - Runs: [lint > tests]"
+	@echo "make clean        - Clean the environment for a new build [flag available, default FORCE=false]."
+	@echo "make build        - Build package [flag available, default USE_CYTHON=false]."
+	@echo "make build-wheels - Build wheels for multiple Python versions (3.10-3.13)"
+	@echo "make build-wheel-test - Test wheel build for Python 3.13"
 	@echo ""
 	@echo "mailto: alexandre.fmenezes@gmail.com"
 
 all: build ci
 
-.PHONY: lint tests ci clean build all
+.PHONY: lint tests ci clean build build-wheels build-wheel-test all
