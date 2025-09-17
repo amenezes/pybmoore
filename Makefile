@@ -1,32 +1,40 @@
 .DEFAULT_GOAL := about
-VERSION := $(shell cat pybmoore/__init__.py | grep '__version__ =' | cut -d'"' -f 2)
+APP_VERSION := $(shell cat pybmoore/__init__.py | grep '__version__ =' | cut -d'"' -f 2)
+PYPROJECT_VERSION := $(shell head pyproject.toml | grep 'version =' | cut -d'"' -f 2)
 USE_CYTHON := false
 
-lint:
+check-version:
+	@echo "Verificando a versão do projeto..."
+ifneq ($(APP_VERSION), $(PYPROJECT_VERSION))
+	@echo "A versão do projeto não corresponde ao valor definido no arquivo pyproject.toml"
+	@echo "APP_VERSION: $(APP_VERSION)"
+	@echo "PYPROJECT_VERSION: $(PYPROJECT_VERSION)"
+	@exit 1
+endif
+	@echo "OK"
+
+lint: check-version
 ifeq ($(SKIP_STYLE), )
-	@echo "> running isort..."
-	isort setup.py
-	isort pybmoore
-	isort tests
-	@echo "> running black..."
-	black setup.py
-	black pybmoore
-	black tests
+	@echo "> applying safe automatic fixes (dev experience)..."
+	uv run ruff format setup.py pybmoore tests
+	uv run ruff check --fix --select F401,I,UP015,RUF010,RUF022,RUF023 setup.py pybmoore tests
 endif
 	@echo "> running bandit"
-	bandit -r -ll -ii -s B104 pybmoore
+	uv run bandit -r -ll -ii -s B104 pybmoore
 	@echo "> running radon"
-	radon cc -s -n B pybmoore tests
-	@echo "> running flake8..."
-	flake8 setup.py
-	flake8 pybmoore
-	flake8 tests
+	uv run radon cc -s -n B pybmoore tests
+	@echo "> running complete ruff verification..."
+	uv run ruff check setup.py pybmoore tests
 	@echo "> running mypy..."
-	mypy pybmoore
+	uv run mypy pybmoore
 
 tests:
 	@echo "> unittest"
-	python -m pytest --durations=10 -vv --no-cov-on-fail --color=yes --cov-report xml --cov-report term --cov=pybmoore tests
+ifeq ($(COV), true)
+	uv run python -m pytest -vv --no-cov-on-fail --color=yes --durations=10 --cov-report xml --cov-report term --cov=pybmoore tests
+else
+	uv run python -m pytest -vv --no-cov-on-fail --color=yes --durations=10 --cov-report term tests
+endif
 
 ci: lint tests
 ifeq ($(GITHUB_HEAD_REF), false)
@@ -52,7 +60,7 @@ endif
 	@echo "OK"
 
 about:
-	@echo "> pybmoore [$(VERSION)]"
+	@echo "> pybmoore [$(APP_VERSION)]"
 	@echo ""
 	@echo "make lint   - Runs: [isort > black > flake8 > mypy]"
 	@echo "make tests  - Runs: [tests]"
