@@ -49,13 +49,11 @@ build:
 
 build-wheels:
 	@echo "> building wheels for multiple Python versions..."
-	uv pip install cibuildwheel
 	uv run cibuildwheel
 	@echo "✓ Wheels built successfully"
 
 build-wheel-test:
 	@echo "> testing wheel build for Python 3.13..."
-	uv pip install cibuildwheel
 	uv run cibuildwheel --only cp313-manylinux_x86_64
 	@echo "✓ Test wheel built successfully"
 

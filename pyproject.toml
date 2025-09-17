@@ -42,6 +42,7 @@ dev = [
     "pre-commit",
     "radon",
     "bandit",
+    "cibuildwheel",
 ]
 docs = [
     "mkdocs-material"
