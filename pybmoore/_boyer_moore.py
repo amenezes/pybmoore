@@ -74,7 +74,7 @@ def search_m(
 
 @search_m.register(str)
 def _(pattern, source, executor, *args, **kwargs) -> dict[str, list[tuple[int, int]]]:
-    return search_m(tuple([pattern]), source, executor, *args, **kwargs)
+    return search_m((pattern,), source, executor, *args, **kwargs)
 
 
 @search_m.register(list)
